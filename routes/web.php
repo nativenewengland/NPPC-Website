@@ -4,11 +4,17 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\DonateController;
 use App\Http\Controllers\FormSubmissionController;
 use App\Http\Controllers\SiteController;
+use App\Livewire\ArticlesGrid;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/black-panther-party', \App\Http\Controllers\BlackPantherHistoryController::class)
     ->name('black-panther-party');
 Route::get('/iww', \App\Http\Controllers\IwwHistoryController::class)->name('iww');
+
+foreach (ArticlesGrid::SECTIONS as $slug => $title) {
+    Route::view("news/{$slug}", 'pages.news', ['newsSection' => $title])
+        ->name("news.{$slug}");
+}
 
 Route::controller(DonateController::class)
     ->group(function () {
