@@ -41,22 +41,19 @@ EOB;
 }
 ?>
 <section >
-    <h1 style="font-size: 3.75rem; margin-top: 48px; margin-bottom: 48px; font-weight: 300; color: var(--fg);">News</h1>
+    <h1 style="font-size: clamp(2rem, 7vw, 3.75rem); margin-top: 48px; margin-bottom: 48px; font-weight: 300; color: var(--fg);">{{ $limit || $selectedCategory === 'Latest' ? 'News' : $selectedCategory }}</h1>
     <div class = "line mt-8" ></div >
 
     <div class = "py-12" >
         <div style="display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; margin-bottom: 48px;">
-            <button
-                    wire:click = "selectCategory('Latest')"
-                    style="text-transform: uppercase; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; padding-bottom: 8px; border-bottom: 2px solid {{ $selectedCategory === 'Latest' ? 'var(--accent)' : 'transparent' }}; background: none; color: var(--fg); cursor: pointer;">
-                Latest
-            </button >
-            @foreach ($categories as $category)
-                <button
-                        wire:click="selectCategory(@js($category->title))"
-                        style="text-transform: uppercase; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; padding-bottom: 8px; border-bottom: 2px solid {{ $selectedCategory === $category->title ? 'var(--accent)' : 'transparent' }}; background: none; color: var(--fg); cursor: pointer;">
-                    {{ $category->title }}
-                </button>
+            @foreach (collect(['Latest'])->merge($categories->pluck('title'))->merge(array_values(\App\Livewire\ArticlesGrid::SECTIONS))->unique() as $title)
+                @if ($limit)
+                    <button class="news-filter" wire:click="selectCategory(@js($title))"
+                            aria-pressed="{{ $selectedCategory === $title ? 'true' : 'false' }}">{{ $title }}</button>
+                @else
+                    <a class="news-filter" href="{{ \App\Livewire\ArticlesGrid::listingUrl($title) }}"
+                       @if ($selectedCategory === $title) aria-current="page" @endif>{{ $title }}</a>
+                @endif
             @endforeach
         </div>
 
@@ -67,7 +64,9 @@ EOB;
             $showHero    = !$isPaginator || $articles->currentPage() === 1;
         ?>
 
-        @if ($showHero)
+        @if ($articles->isEmpty())
+            <p style="text-align:center">No articles have been published in this section yet.</p>
+        @elseif ($showHero)
             {{-- Hero row: 1 large article on the left, up to 4 smaller on the right.
                  Inline grid styles so we don't depend on Tailwind gap-* classes
                  being in the compiled CSS bundle. --}}
@@ -106,6 +105,14 @@ EOB;
         @endif
 
         <style>
+            .news-filter {
+                text-transform: uppercase; font-size: 14px; font-weight: 600;
+                letter-spacing: 0.08em; padding-bottom: 8px; text-decoration: none;
+                border-bottom: 2px solid transparent; background: none; color: var(--fg); cursor: pointer;
+            }
+            .news-filter[aria-current], .news-filter[aria-pressed="true"], .news-filter:hover {
+                border-bottom-color: var(--accent);
+            }
             /* Animated underline on article titles: grows in from the left
                when the card is highlighted (hovered or keyboard-focused).
                The anchor is inline with box-decoration-break: clone so every
