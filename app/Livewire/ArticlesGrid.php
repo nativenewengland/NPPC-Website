@@ -12,15 +12,27 @@ use Livewire\WithPagination;
 class ArticlesGrid extends Component {
     use WithPagination;
 
+    public const SECTIONS = [
+        'publications' => 'Publications',
+        'policy-briefs' => 'Policy Briefs',
+        'press-releases' => 'Press Releases',
+        'reports' => 'Reports',
+    ];
+
     public $categories;
     public $selectedCategory = 'Latest';
     public $limit;
 
     protected $paginationTheme = 'tailwind';
 
-    public function mount($limit = null) {
+    public function mount($limit = null, $section = null) {
         $this->categories = Category::all();
         $this->limit      = $limit;
+        if (!$limit) {
+            $filter = request()->query('category');
+            $this->selectedCategory = $section ?? (is_string($filter) && $this->categories->containsStrict('title', $filter)
+                ? $filter : 'Latest');
+        }
     }
 
     public function selectCategory($category) {
@@ -70,7 +82,7 @@ class ArticlesGrid extends Component {
                 $perPage,
                 $page,
                 [
-                    'path'     => Paginator::resolveCurrentPath(),
+                    'path'     => self::listingUrl($this->selectedCategory),
                     'pageName' => 'page',
                 ]
             );
@@ -80,5 +92,16 @@ class ArticlesGrid extends Component {
             'categories' => $this->categories,
             'articles'   => $articles,
         ]);
+    }
+
+    public static function listingUrl(string $title): string {
+        if ($title === 'Latest') {
+            return url('/news');
+        }
+
+        $slug = array_search($title, self::SECTIONS, true);
+        return $slug === false
+            ? url('/news').'?'.http_build_query(['category' => $title])
+            : route('news.'.$slug);
     }
 }
